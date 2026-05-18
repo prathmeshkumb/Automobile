@@ -1,0 +1,198 @@
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Plus, Pencil, Trash2, Search } from "lucide-react";
+import { toast } from "sonner";
+import type { Tables, TablesInsert } from "@/integrations/supabase/types";
+
+type SparePart = Tables<"spare_parts">;
+
+const emptyForm: TablesInsert<"spare_parts"> = {
+  name: "", part_number: "", category: "", brand: "", price: 0,
+  quantity: 0, image_url: "", description: "", is_active: true,
+};
+
+const categories = ["Engine", "Brakes", "Suspension", "Electrical", "Body", "Interior", "Transmission", "Exhaust", "Other"];
+
+const AdminSpareParts = () => {
+  const [parts, setParts] = useState<SparePart[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [form, setForm] = useState(emptyForm);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const fetchParts = async () => {
+    const { data } = await supabase.from("spare_parts").select("*").order("created_at", { ascending: false });
+    setParts(data || []);
+    setLoading(false);
+  };
+
+  useEffect(() => { fetchParts(); }, []);
+
+  const handleSave = async () => {
+    if (!form.name || !form.category || !form.price) {
+      toast.error("Please fill required fields");
+      return;
+    }
+    setSaving(true);
+    if (editingId) {
+      const { error } = await supabase.from("spare_parts").update(form).eq("id", editingId);
+      if (error) toast.error(error.message); else toast.success("Part updated");
+    } else {
+      const { error } = await supabase.from("spare_parts").insert(form);
+      if (error) toast.error(error.message); else toast.success("Part added");
+    }
+    setSaving(false);
+    setDialogOpen(false);
+    setForm(emptyForm);
+    setEditingId(null);
+    fetchParts();
+  };
+
+  const handleEdit = (p: SparePart) => {
+    setForm({
+      name: p.name, part_number: p.part_number, category: p.category, brand: p.brand,
+      price: p.price, quantity: p.quantity, image_url: p.image_url, description: p.description,
+      is_active: p.is_active,
+    });
+    setEditingId(p.id);
+    setDialogOpen(true);
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Delete this spare part?")) return;
+    const { error } = await supabase.from("spare_parts").delete().eq("id", id);
+    if (error) toast.error(error.message); else { toast.success("Deleted"); fetchParts(); }
+  };
+
+  const filtered = parts.filter((p) =>
+    p.name.toLowerCase().includes(search.toLowerCase()) || (p.part_number || "").toLowerCase().includes(search.toLowerCase())
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="font-heading font-bold text-xl">Spare Parts</h2>
+          <p className="text-sm text-muted-foreground">{parts.length} total</p>
+        </div>
+        <Dialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) { setForm(emptyForm); setEditingId(null); } }}>
+          <DialogTrigger asChild>
+            <Button><Plus className="w-4 h-4 mr-1" /> Add Part</Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>{editingId ? "Edit Spare Part" : "Add Spare Part"}</DialogTitle>
+            </DialogHeader>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="col-span-2">
+                <label className="text-xs font-medium">Name *</label>
+                <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              </div>
+              <div>
+                <label className="text-xs font-medium">Part Number</label>
+                <Input value={form.part_number || ""} onChange={(e) => setForm({ ...form, part_number: e.target.value })} />
+              </div>
+              <div>
+                <label className="text-xs font-medium">Category *</label>
+                <select className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+                  <option value="">Select</option>
+                  {categories.map((c) => <option key={c}>{c}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-medium">Brand</label>
+                <Input value={form.brand || ""} onChange={(e) => setForm({ ...form, brand: e.target.value })} />
+              </div>
+              <div>
+                <label className="text-xs font-medium">Price *</label>
+                <Input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: +e.target.value })} />
+              </div>
+              <div>
+                <label className="text-xs font-medium">Quantity</label>
+                <Input type="number" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: +e.target.value })} />
+              </div>
+              <div className="col-span-2">
+                <label className="text-xs font-medium">Image URL</label>
+                <Input value={form.image_url || ""} onChange={(e) => setForm({ ...form, image_url: e.target.value })} />
+              </div>
+              <div className="col-span-2">
+                <label className="text-xs font-medium">Description</label>
+                <textarea className="w-full px-3 py-2 rounded-md border border-input bg-background text-sm min-h-[60px]" value={form.description || ""} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+              </div>
+              <div className="col-span-2 flex items-center gap-2">
+                <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="rounded" />
+                <label className="text-sm">Active (visible on website)</label>
+              </div>
+              <div className="col-span-2">
+                <Button onClick={handleSave} className="w-full" disabled={saving}>
+                  {saving ? "Saving..." : editingId ? "Update Part" : "Add Part"}
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="relative max-w-sm">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search parts..." className="pl-10" />
+      </div>
+
+      <Card className="shadow-card">
+        <CardContent className="p-0">
+          {loading ? (
+            <div className="p-8 text-center text-muted-foreground">Loading...</div>
+          ) : filtered.length === 0 ? (
+            <div className="p-8 text-center text-muted-foreground">No spare parts found</div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Part</TableHead>
+                  <TableHead className="hidden sm:table-cell">Category</TableHead>
+                  <TableHead>Price</TableHead>
+                  <TableHead className="hidden md:table-cell">Qty</TableHead>
+                  <TableHead className="hidden md:table-cell">Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.map((p) => (
+                  <TableRow key={p.id}>
+                    <TableCell>
+                      <p className="font-medium text-sm">{p.name}</p>
+                      <p className="text-xs text-muted-foreground">{p.part_number || "No part #"}{p.brand ? ` · ${p.brand}` : ""}</p>
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell text-sm">{p.category}</TableCell>
+                    <TableCell className="text-sm font-medium">₹{p.price.toLocaleString("en-IN")}</TableCell>
+                    <TableCell className="hidden md:table-cell text-sm">{p.quantity}</TableCell>
+                    <TableCell className="hidden md:table-cell">
+                      <span className={`text-xs px-2 py-1 rounded-full ${p.is_active ? "bg-[hsl(var(--success-muted))] text-[hsl(var(--success-foreground))]" : "bg-muted text-muted-foreground"}`}>
+                        {p.is_active ? "Active" : "Inactive"}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <Button variant="ghost" size="icon" onClick={() => handleEdit(p)}><Pencil className="w-4 h-4" /></Button>
+                        <Button variant="ghost" size="icon" onClick={() => handleDelete(p.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+export default AdminSpareParts;

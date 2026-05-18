@@ -1,0 +1,100 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Roboto:wght@300;400;500;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Background: White / Light Grey */
+    --background: 0 0% 100%; /* White */
+    --foreground: 220 30% 15%; /* Dark Gray/Black for text */
+
+    --card: 0 0% 100%;
+    --card-foreground: 220 30% 15%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 30% 15%;
+
+    /* Primary: Trust Blue */
+    --primary: 212 100% 40%; 
+    --primary-foreground: 0 0% 100%;
+
+    /* Secondary: Metallic Silver */
+    --secondary: 210 10% 75%; 
+    --secondary-foreground: 220 30% 15%;
+
+    /* Muted / Light Grey backgrounds */
+    --muted: 210 20% 96%;
+    --muted-foreground: 215 14% 46%;
+
+    /* Accent (CTA Buttons): Red / Orange */
+    --accent: 15 90% 55%; 
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 142 71% 45%;
+    --success-foreground: 142 76% 20%;
+    --success-muted: 142 76% 96%;
+    --success-border: 142 69% 85%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 38 92% 20%;
+
+    --border: 214 25% 90%;
+    --input: 214 25% 90%;
+    --ring: 212 100% 40%; /* Trust Blue for focus rings */
+
+    --radius: 0.75rem;
+
+    --shadow-card: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+    --shadow-action: 0 4px 14px rgba(239, 83, 26, 0.3); /* Orange shadow for CTA */
+    --shadow-lift: 0 10px 25px -5px rgba(0,0,0,.1), 0 4px 6px rgba(0,0,0,.05);
+
+    /* Admin Dashboard / Sidebar variables */
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 212 100% 40%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 210 10% 75%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 212 100% 40%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Roboto', system-ui, -apple-system, sans-serif;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Montserrat', system-ui, -apple-system, sans-serif;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+  .shadow-card {
+    box-shadow: var(--shadow-card);
+  }
+  .shadow-action {
+    box-shadow: var(--shadow-action);
+  }
+  .shadow-lift {
+    box-shadow: var(--shadow-lift);
+  }
+  .font-heading {
+    font-family: 'Montserrat', system-ui, sans-serif;
+  }
+}
